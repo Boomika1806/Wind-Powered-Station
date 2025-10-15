@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wind-Powered Charging Stations</title>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Roboto', sans-serif;
+        background: linear-gradient(135deg, #ff6ec4, #7873f5);
+        color: #fff;
+        overflow-x: hidden;
+    }
+
+    header {
+        text-align: center;
+        padding: 30px 20px;
+        background: linear-gradient(90deg, #ff512f, #dd2476);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        animation: headerSlide 2s ease forwards;
+    }
+
+    @keyframes headerSlide {
+        0% { transform: translateY(-100px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 36px;
+        text-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .container {
+        display: flex;
+        gap: 20px;
+        padding: 30px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    #map {
+        flex: 2;
+        min-height: 500px;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        animation: mapFade 2s ease forwards;
+    }
+
+    @keyframes mapFade {
+        0% { opacity: 0; transform: scale(0.8);}
+        100% { opacity: 1; transform: scale(1);}
+    }
+
+    .station-list {
+        flex: 1;
+        background: linear-gradient(135deg, #6a11cb, #2575fc);
+        padding: 25px;
+        border-radius: 20px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        animation: listFade 2.5s ease forwards;
+    }
+
+    @keyframes listFade {
+        0% { opacity: 0; transform: translateX(100px);}
+        100% { opacity: 1; transform: translateX(0);}
+    }
+
+    .station-list h2 {
+        margin-top: 0;
+        text-align: center;
+        font-size: 28px;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .station {
+        padding: 15px;
+        margin-bottom: 15px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 15px;
+        transition: transform 0.3s, background 0.3s;
+        cursor: pointer;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        animation: stationBounce 1s ease forwards;
+    }
+
+    .station:hover {
+        transform: translateY(-10px);
+        background: rgba(255,255,255,0.3);
+    }
+
+    @keyframes stationBounce {
+        0% { transform: translateY(50px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+
+    .station-name {
+        font-weight: bold;
+        font-size: 20px;
+        color: #fff;
+        text-shadow: 1px 1px 5px rgba(0,0,0,0.5);
+    }
+
+    .station-location {
+        font-size: 14px;
+        color: #f0f0f0;
+        margin-top: 5px;
+    }
+
+    footer {
+        text-align: center;
+        padding: 20px;
+        background: linear-gradient(90deg, #ff512f, #dd2476);
+        font-weight: bold;
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        box-shadow: 0 -5px 15px rgba(0,0,0,0.2);
+        animation: footerSlide 2s ease forwards;
+    }
+
+    @keyframes footerSlide {
+        0% { transform: translateY(100px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Leaflet popup style override */
+    .leaflet-popup-content-wrapper {
+        background: #6a11cb;
+        color: #fff;
+        border-radius: 10px;
+        font-weight: bold;
+        text-align: center;
+    }
+
+    .leaflet-popup-tip {
+        background: #6a11cb;
+    }
+
+    @media (max-width: 768px) {
+        .container {
+            flex-direction: column;
+        }
+        #map {
+            min-height: 300px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Wind-Powered Charging Stations</h1>
+</header>
+
+<div class="container">
+    <div id="map"></div>
+    <div class="station-list">
+        <h2>Charging Stations</h2>
+        <div class="station" onclick="focusStation(1)">
+            <div class="station-name">Station 1</div>
+            <div class="station-location">Village A, District X</div>
+        </div>
+        <div class="station" onclick="focusStation(2)">
+            <div class="station-name">Station 2</div>
+            <div class="station-location">Highway Rest Stop, City Y</div>
+        </div>
+        <div class="station" onclick="focusStation(3)">
+            <div class="station-name">Station 3</div>
+            <div class="station-location">Camping Zone, Region Z</div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    © 2025 Wind-Powered Charging Station Project
+</footer>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    // Initialize the map
+    var map = L.map('map').setView([20.5937, 78.9629], 5); // Centered on India
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Station data
+    var stations = [
+        {id: 1, name: "Station 1", location: "Village A, District X", lat: 21.1458, lon: 79.0882},
+        {id: 2, name: "Station 2", location: "Highway Rest Stop, City Y", lat: 19.0760, lon: 72.8777},
+        {id: 3, name: "Station 3", location: "Camping Zone, Region Z", lat: 15.2993, lon: 74.1240}
+    ];
+
+    // Add markers
+    var markers = [];
+    stations.forEach(function(station) {
+        var marker = L.marker([station.lat, station.lon]).addTo(map)
+            .bindPopup("<b>" + station.name + "</b><br>" + station.location);
+        markers.push(marker);
+    });
+
+    // Focus map on a station when clicked in the list
+    function focusStation(id) {
+        var station = stations.find(s => s.id === id);
+        map.setView([station.lat, station.lon], 12, {animate: true});
+        markers[id-1].openPopup();
+    }
+</script>
+</body>
+</html>
